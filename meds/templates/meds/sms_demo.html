@@ -1,0 +1,183 @@
+{% extends 'meds/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card medication-card">
+            <div class="card-header">
+                <h4 class="mb-0 text-white"><i class="fas fa-sms me-2"></i>SMS Demo & Testing</h4>
+            </div>
+            <div class="card-body p-4">
+                
+                <!-- Messages -->
+                {% if messages %}
+                <div class="messages-container mb-4">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="fas 
+                                {% if message.tags == 'success' %}fa-check-circle
+                                {% elif message.tags == 'warning' %}fa-exclamation-triangle
+                                {% elif message.tags == 'error' %}fa-times-circle
+                                {% else %}fa-info-circle{% endif %}
+                                me-2"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Current Status -->
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <h5>📱 Current SMS Status</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Phone Number:</strong> 
+                                    {% if user.userprofile.phone_number %}
+                                    <span class="text-success">{{ user.userprofile.phone_number }}</span>
+                                    {% else %}
+                                    <span class="text-warning">Not set - add in registration</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>SMS Mode:</strong> 
+                                    <span class="text-info">Demo Mode (Console Output)</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Demo Console -->
+                <div class="card bg-dark text-light mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">🖥️ SMS Console Output</h5>
+                    </div>
+                    <div class="card-body">
+                        <pre class="text-success" id="sms-console" style="font-family: 'Courier New', monospace; font-size: 14px; min-height: 200px;">
+================================
+📱 SMS REMINDER SYSTEM - DEMO MODE
+================================
+✅ Service: ACTIVE
+📞 Phone: {{ user.userprofile.phone_number|default:"Not configured" }}
+🕐 Status: Ready for testing
+💡 Mode: Console Simulation
+
+Click the buttons below to see SMS demonstrations...
+                        </pre>
+                    </div>
+                </div>
+
+                <!-- Test Buttons -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-paper-plane me-2"></i>Quick Test</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">Send a simple test message to verify SMS functionality.</p>
+                                <form method="POST" action="{% url 'test_sms' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success w-100" {% if not user.userprofile.phone_number %}disabled{% endif %}>
+                                        <i class="fas fa-paper-plane me-2"></i>
+                                        {% if user.userprofile.phone_number %}Send Test SMS{% else %}Add Phone Number First{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="fas fa-bell me-2"></i>Simulate Reminder</h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">Experience how a real medication reminder would work.</p>
+                                <form method="POST" action="{% url 'demo_reminder' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-info w-100" {% if not user.userprofile.phone_number %}disabled{% endif %}>
+                                        <i class="fas fa-bell me-2"></i>
+                                        {% if user.userprofile.phone_number %}Simulate Medication Reminder{% else %}Add Phone Number First{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Integration Info -->
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-rocket me-2"></i>Production Ready</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>Our SMS system is production-ready. To enable real SMS:</p>
+                        <div class="row text-center">
+                            <div class="col-md-3 mb-3">
+                                <i class="fas fa-key fa-2x text-primary mb-2"></i>
+                                <h6>1. Get API Keys</h6>
+                                <small class="text-muted">From Twilio or AWS</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <i class="fas fa-cog fa-2x text-success mb-2"></i>
+                                <h6>2. Configure</h6>
+                                <small class="text-muted">Add to settings.py</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <i class="fas fa-check-circle fa-2x text-info mb-2"></i>
+                                <h6>3. Test</h6>
+                                <small class="text-muted">Verify integration</small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <i class="fas fa-mobile-alt fa-2x text-warning mb-2"></i>
+                                <h6>4. Go Live</h6>
+                                <small class="text-muted">Real SMS activated</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const consoleElement = document.getElementById('sms-console');
+    
+    // Update console with current time
+    const updateConsole = () => {
+        const currentTime = new Date().toLocaleTimeString();
+        consoleElement.innerHTML = `
+================================
+📱 SMS REMINDER SYSTEM - DEMO MODE
+================================
+✅ Service: ACTIVE
+📞 Phone: {{ user.userprofile.phone_number|default:"Not configured" }}
+🕐 Last Update: ${currentTime}
+💡 Mode: Console Simulation
+🚀 Status: Ready for production integration
+
+💡 Next Steps:
+1. Add SMS API credentials in settings.py
+2. Test with real phone numbers  
+3. Deploy to production environment
+
+Click the test buttons above to see demo messages...
+        `;
+    };
+    
+    updateConsole();
+    
+    // Update time every 30 seconds
+    setInterval(updateConsole, 30000);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,313 @@
+{% extends 'meds/base.html' %}
+
+{% block content %}
+<style>
+    .medication-card {
+        border-left: 4px solid #4CAF50;
+        transition: all 0.3s ease;
+        border-radius: 10px;
+    }
+    
+    .medication-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .medication-card.inactive {
+        border-left-color: #6c757d;
+        opacity: 0.7;
+        background-color: #f8f9fa;
+    }
+    
+    .dose-card {
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+    
+    .dose-card.taken {
+        background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        border-left: 4px solid #28a745;
+    }
+    
+    .dose-card.pending {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        border-left: 4px solid #ffc107;
+    }
+    
+    .status-badge {
+        font-size: 0.8em;
+        padding: 6px 12px;
+        border-radius: 20px;
+    }
+    
+    .med-name {
+        color: #2c5530;
+        font-weight: 600;
+    }
+    
+    .time-badge {
+        background: #e3f2fd;
+        color: #1976d2;
+        padding: 4px 10px;
+        border-radius: 15px;
+        font-size: 0.8em;
+    }
+    
+    .btn-group .btn {
+        margin: 2px;
+        border-radius: 6px;
+    }
+    
+    .empty-state {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+        padding: 3rem 2rem;
+    }
+    
+    .empty-state h4 {
+        font-weight: 300;
+        margin-bottom: 1rem;
+    }
+    
+    .schedule-time {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        color: #495057;
+    }
+
+    .sms-status-card {
+        border-left: 4px solid #2196F3;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e3f2fd 100%);
+    }
+</style>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h1 class="display-6 fw-bold text-primary">
+                💊 My Medications
+            </h1>
+            <p class="text-muted">Right Med,Right Time</p>
+        </div>
+        <div class="col-auto">
+            <a href="{% url 'add_medication' %}" class="btn btn-primary btn-lg shadow-sm">
+                <i class="fas fa-plus-circle"></i> Add New Medication
+            </a>
+        </div>
+    </div>
+
+    <!-- SMS Status Section - ADDED HERE -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card sms-status-card shadow-sm">
+                <div class="card-body py-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h6 class="mb-1">📱 SMS Reminders Status</h6>
+                            <small class="text-muted">
+                                {% if user.userprofile.phone_number %}
+                                ✅ Ready to send reminders to: <strong>{{ user.userprofile.phone_number }}</strong>
+                                {% else %}
+                                ⚠️ <a href="#" class="text-primary">Add phone number to enable SMS reminders</a>
+                                {% endif %}
+                            </small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <a href="{% url 'sms_demo' %}" class="btn btn-outline-primary btn-sm me-2">
+                                <i class="fas fa-sms me-1"></i>Test SMS
+                            </a>
+                            <a href="{% url 'test_sms' %}" class="btn btn-success btn-sm">
+                                <i class="fas fa-paper-plane me-1"></i>Send Test
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if medications %}
+    <!-- Medications Grid -->
+    <div class="row">
+        {% for medication in medications %}
+        <div class="col-xl-6 col-lg-6 col-md-6 mb-4">
+            <div class="card medication-card shadow-sm {% if not medication.is_active %}inactive{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="card-title med-name mb-1">
+                                {% if not medication.is_active %}
+                                <span class="badge bg-secondary me-2">PAUSED</span>
+                                {% endif %}
+                                {{ medication.name }}
+                            </h5>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <span class="time-badge">
+                                    💊 {{ medication.dosage }}
+                                </span>
+                                <span class="time-badge">
+                                    📅 {{ medication.get_frequency_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reminder Times -->
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-2">🕐 Reminder Times:</small>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for time in medication.reminder_times %}
+                            <span class="badge bg-light text-dark border">
+                                {{ time }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="btn-group w-100">
+                        <form method="POST" action="{% url 'mark_taken' medication.id %}" class="flex-fill">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-check-circle"></i> Taken
+                            </button>
+                        </form>
+                        
+                        <form method="POST" action="{% url 'toggle_medication' medication.id %}" class="flex-fill">
+                            {% csrf_token %}
+                            <button type="submit" class="btn {% if medication.is_active %}btn-warning{% else %}btn-info{% endif %} w-100">
+                                {% if medication.is_active %}
+                                <i class="fas fa-pause"></i> Pause
+                                {% else %}
+                                <i class="fas fa-play"></i> Resume
+                                {% endif %}
+                            </button>
+                        </form>
+                        
+                        <form method="POST" action="{% url 'delete_medication' medication.id %}" class="flex-fill" onsubmit="return confirm('Are you sure you want to delete {{ medication.name }}?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Today's Schedule Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-day"></i> Today's Schedule
+                        <span class="badge bg-light text-primary ms-2">{{ today_doses|length }} doses</span>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    {% if today_doses %}
+                    <div class="row">
+                        {% for dose in today_doses %}
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card dose-card {% if dose.is_taken %}taken{% else %}pending{% endif %} h-100">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="card-title mb-0">{{ dose.medication.name }}</h6>
+                                        {% if dose.is_taken %}
+                                        <span class="status-badge bg-success text-white">
+                                            <i class="fas fa-check"></i> Taken
+                                        </span>
+                                        {% else %}
+                                        <span class="status-badge bg-warning text-dark">
+                                            <i class="fas fa-clock"></i> Pending
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="card-text text-muted small mb-2">
+                                        💊 {{ dose.medication.dosage }}
+                                    </p>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="schedule-time">
+                                            ⏰ {{ dose.scheduled_time|time }}
+                                        </span>
+                                        {% if not dose.is_taken %}
+                                        <form method="POST" action="{% url 'mark_taken' dose.medication.id %}">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                Mark Taken
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Clear Skies! No Meds Scheduled for today</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="empty-state text-center shadow-lg">
+                <div class="mb-4">
+                    <i class="fas fa-pills fa-4x mb-3"></i>
+                    <h4>No Medications Yet</h4>
+                    <p class="mb-4 opacity-75">⚡ Power up your health routine</p>
+                </div>
+                <a href="{% url 'add_medication' %}" class="btn btn-light btn-lg px-5">
+                    <i class="fas fa-plus-circle"></i> Add Your First Medication
+                </a>
+            </div>
+            
+            <!-- Quick Tips -->
+            <div class="row mt-5">
+                <div class="col-md-4 text-center">
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <i class="fas fa-bell text-primary fa-2x mb-3"></i>
+                            <h6>Smart Reminders</h6>
+                            <p class="text-muted small">Time for your medicine! 💊</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <i class="fas fa-chart-line text-success fa-2x mb-3"></i>
+                            <h6>Track Progress</h6>
+                            <p class="text-muted small">Track your doses</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <i class="fas fa-mobile-alt text-info fa-2x mb-3"></i>
+                            <h6>Anywhere Access</h6>
+                            <p class="text-muted small">Access from anywhere</p>
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

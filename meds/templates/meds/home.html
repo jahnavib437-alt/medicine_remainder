@@ -1,0 +1,49 @@
+{% extends 'meds/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center">
+        <h1 class="display-4 mb-4">💊 Never Miss Your Medication Again</h1>
+        <p class="lead mb-4">Smart reminders and SMS alerts to keep you healthy and on track</p>
+        
+        {% if not user.is_authenticated %}
+        <div class="d-grid gap-2 d-md-block">
+            <a href="{% url 'register' %}" class="btn btn-primary btn-lg me-md-2">Get Started</a>
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg">Login</a>
+        </div>
+        {% else %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Go to Dashboard</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card medication-card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-bell fa-3x text-primary mb-3"></i>
+                <h3>Smart Reminders</h3>
+                <p>Your pills won't take themselves! ⏰💊</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card medication-card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-sms fa-3x text-success mb-3"></i>
+                <h3>SMS Alerts</h3>
+                <p>Get reminders via SMS even without internet</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card medication-card text-center h-100">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-3x text-info mb-3"></i>
+                <h3>Track Progress</h3>
+                <p>Monitor your medication adherence over time</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
